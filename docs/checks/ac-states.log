@@ -1,0 +1,22 @@
+# AC 状态日志（机器可读，同值文本）
+# 字段：AC | 状态项 | 期望值 | 实测值 | 证据文件
+AC1 | 缺失变量高亮节点数 | >=1 | 4 | evidence/sidebar-missing-vars.log
+AC1 | 高亮背景色 | rgb(255, 243, 176) | rgb(255, 243, 176) | evidence/sidebar-missing-vars.log
+AC1 | 高亮边框色 | rgb(224, 52, 47) | rgb(224, 52, 47) | evidence/sidebar-missing-vars.log
+AC1 | 高亮边框宽度 | 2px | 2px | evidence/sidebar-missing-vars.log
+AC1 | 缺失变量名 | 会员企业|对接人|到访目的 | 会员企业|对接人|到访目的 | evidence/sidebar-missing-vars.log
+AC1 | 截图文件 | evidence/sidebar-missing-vars.png | 501873 字节，视口 1440px，整页 2107x1990 | evidence/sidebar-missing-vars.png
+AC1 | 浏览器控制台错误 | none | none | evidence/sidebar-missing-vars.log
+AC2 | 剪贴板写入次数 | 1 | 1 | logs/test.log
+AC2 | 写入文本与渲染正文一致性 | 完全相等 | 完全相等 | logs/test.log
+AC2 | 页面正文与函数输出一致性 | 完全相等 | 完全相等 | logs/test.log
+AC2 | 变量补齐后残留 token | 0 | 0 | logs/test.log
+AC3 | 未选类型提交按钮 disabled | true | true | logs/test.log
+AC3 | 未选类型调用 mock API 次数 | 0 | 0 | logs/test.log
+AC3 | 内容 9 字提交按钮 disabled | true | true | logs/test.log
+AC3 | 内容 9 字调用 mock API 次数 | 0 | 0 | logs/test.log
+AC3 | 正例提交调用 mock API 次数 | 1 | 1 | logs/test.log
+AC3 | 正例提交后出现在已有反馈列表 | 是 | 是 | logs/test.log
+BUILD | 单元测试 | 16 passed / 0 failed | 16 passed / 0 failed，EXIT=0 | logs/test.log
+BUILD | 类型检查 | EXIT=0 | EXIT=0 | logs/build.log
+BUILD | 生产构建 | EXIT=0 | EXIT=0，dist/index.html 生成 | logs/build.log
