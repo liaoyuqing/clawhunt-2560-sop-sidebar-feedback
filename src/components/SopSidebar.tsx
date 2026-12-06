@@ -88,6 +88,9 @@ export function SopSidebar({ stepId }: SopSidebarProps) {
       <div className="sidebar-head">
         <h2>步骤侧栏</h2>
         <p>关联话术、知识文档与反馈都在这里</p>
+        <p className="demo-banner" data-testid="demo-banner">
+          演示数据 · 反馈仅保存在本次会话，刷新后重置
+        </p>
       </div>
 
       {error ? <div className="sidebar-error">{error}</div> : null}

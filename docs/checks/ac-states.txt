@@ -7,7 +7,10 @@ AC1 | 每个节点边框宽度 | 2px | 2px | 同上
 AC1 | 缺失变量名集合 | 会员企业、对接人、到访目的 | 会员企业、对接人、到访目的 | 同上
 AC1 | 视口宽度 | 1440 | 1440 | 同上
 AC1 | 浏览器控制台 error | 0 | 0 | 同上
-AC1 | 截图字节数 | 仅记录不断言 | 501873（informational only） | evidence/sidebar-missing-vars.png
+AC1 | 截图字节数 | 仅记录不断言 | 517817（informational only） | evidence/sidebar-missing-vars.png
+AC1 | 截图文件 | 仓库内可匿名打开 | evidence/sidebar-missing-vars.png（1440×900 × DPR2） | 见正文直链
+AC1 | 高亮节点文本形态 | 完整 {{变量}} token | 4/4 命中 | evidence/sidebar-missing-vars.log（浏览器侧）
+AC1 | 演示数据横幅 | 含「演示数据」与「刷新」 | 命中 | evidence/sidebar-missing-vars.log
 AC1 | 反馈弹窗空内容提交按钮 | disabled 属性 + t-is-disabled 类 | 均为 true | 同上
 AC2 | 纯函数拼接恒等 | text === segments.join('') | 相等 | tests/copy.test.tsx
 AC2 | 极端空白模板严格相等 | 不做 trim 的严格相等 | 相等 | tests/copy.test.tsx
@@ -22,6 +25,7 @@ AC3 | 正例新记录进入已有反馈列表 | 是 | 是 | tests/feedback.test.
 SAFE | 知识文档链接 rel | 同时含 noopener 与 noreferrer | 3/3 命中 | tests/sidebar.test.tsx
 SAFE | 知识文档链接 target | _blank | 3/3 命中 | tests/sidebar.test.tsx
 SAFE | 文档地址 | 示例域名，非真实外部站点 | knowledge.example.internal | tests/sidebar.test.tsx
-BUILD | 单元测试 | 全绿 | 4 文件 19 用例通过，exit=0 | evidence/test-run.log
+SAFE | 演示数据横幅 | 存在且文案含「演示数据」「刷新」 | 命中 | tests/sidebar.test.tsx
+BUILD | 单元测试 | 全绿 | 4 文件 20 用例通过，exit=0 | evidence/test-run.log
 BUILD | 类型检查 | exit=0 | exit=0 | evidence/tsc.log
 BUILD | 生产构建 | exit=0 | exit=0，dist/index.html 生成 | evidence/build.log

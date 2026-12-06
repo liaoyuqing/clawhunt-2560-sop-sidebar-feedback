@@ -19,19 +19,19 @@ npm run preview      # 预览构建产物（端口 4173）
 ## 测试
 
 ```bash
-npm run test         # vitest run，4 个测试文件 / 19 个用例
+npm run test         # vitest run，4 个测试文件 / 20 个用例
 ```
 
 覆盖三条验收标准：
 
 | AC | 用例文件 | 关键断言 |
 | --- | --- | --- |
-| 缺失变量在截图中高亮显示 | `scripts/shot.mjs` + 本文「截图」 | 脚本断言：高亮节点数 4、每个节点 computed `backgroundColor` = `rgb(255,243,176)`、`borderTopColor` = `rgb(224,52,47)`、`borderTopWidth` = `2px`、变量名集合、视口宽 1440、控制台 0 error |
+| 缺失变量在截图中高亮显示 | `evidence/sidebar-missing-vars.png` + `scripts/shot.mjs` + 本文「截图」 | 视觉证据：仓库内整页截图，三个缺失变量黄底红框；机器断言：高亮节点数 4、每个节点 computed `backgroundColor` = `rgb(255,243,176)`、`borderTopColor` = `rgb(224,52,47)`、`borderTopWidth` = `2px`、变量名集合、视口宽 1440、控制台 0 error |
 | 点击复制后剪贴板内容等于渲染后的正文 | `tests/copy.test.tsx`（3 条） | ①纯函数级 `text === segments.map(s=>s.text).join('')`；②含换行/行首尾多空格/连续空行的模板，页面 `textContent` 与函数输出严格相等（不做 trim）；③剪贴板入参 === 函数输出 === 页面正文 |
 | 反馈未选类型或内容少于 10 字时无法提交 | `tests/feedback.test.tsx`（3 条） | 两条反例断言提交按钮 disabled 且 mock API 未被调用；一条正例提交成功并进入已有反馈列表 |
 
-另有 `tests/sidebar.test.tsx` 覆盖缺失变量提示、知识文档链接（含 `target="_blank"` 与 `rel` 同时含
-`noopener`/`noreferrer`）、「AI 起草」禁用与文案、已有反馈状态。
+另有 `tests/sidebar.test.tsx`（6 条）覆盖缺失变量提示、知识文档链接（含 `target="_blank"` 与 `rel` 同时含
+`noopener`/`noreferrer`）、顶部「演示数据」横幅、「AI 起草」禁用与文案、已有反馈状态。
 
 ## 截图
 
@@ -56,7 +56,9 @@ npm run shot        # 内部起 vite preview，用 Playwright Chromium 打开页
 2. 每个节点的 computed `backgroundColor` / `borderTopColor` / `borderTopWidth` 精确匹配
 3. 缺失变量名集合 = 会员企业、对接人、到访目的
 4. 视口宽度 = 1440
-5. 浏览器控制台 error 数 = 0
+5. 顶部「演示数据」横幅存在，文案含「演示数据」与「刷新」
+6. 每个高亮节点的文本是完整的 `{{变量}}` token（浏览器侧复核 jsdom 单测的同一风险）
+7. 浏览器控制台 error 数 = 0
 
 截图文件字节数、图片像素尺寸、单个节点宽高只打印为 `informational`，**不作断言** —— 它们随字体与
 渲染环境浮动。渲染环境已固定：viewport 1440×900、deviceScaleFactor 2、`reducedMotion: 'reduce'`、
@@ -108,6 +110,7 @@ evidence/                     截图与状态日志
 ## 已知边界
 
 - 变量值来源为 mock：真实实现应由会员档案 / 预约记录聚合后下发，缺失变量的补全入口不在本单范围。
-- 反馈提交为内存 mock，刷新页面后回到种子数据；真实接口由后端持久化。
+- 反馈提交为内存 mock，**刷新页面后回到种子数据**（演示态，不是生产行为）；真实持久化由 `src/mocks/api.ts::submitStepFeedback` 替换为后端接口负责。
+- 侧栏顶部固定展示「演示数据 · 反馈仅保存在本次会话，刷新后重置」横幅，避免 mock 内容被误认为生产数据。
 - 知识文档链接指向示例域名，接入知识库后替换为真实可访问地址。
 - 「AI 起草」按需求先占位（禁用 + 提示），未接入任何 AI 能力。

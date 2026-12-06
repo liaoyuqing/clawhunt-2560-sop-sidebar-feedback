@@ -155,6 +155,17 @@ async function main() {
     const viewport = page.viewportSize();
     assertEqual(viewport ? viewport.width : 0, EXPECT.viewport.width, '视口宽度');
 
+    // 演示数据横幅：mock 内容必须显式标注，避免被当成生产数据
+    const banner = await page.textContent('[data-testid="demo-banner"]');
+    assertEqual((banner || '').includes('演示数据'), true, '演示数据横幅文案');
+    assertEqual((banner || '').includes('刷新'), true, '演示数据横幅说明刷新后重置');
+
+    // 与 jsdom 单测相同风险的浏览器侧验证：正文 token 文本逐个落在高亮节点内
+    const tokenTexts = nodes.map((node) => node.text.trim());
+    for (const token of tokenTexts) {
+      assertEqual(/^\{\{[^{}]+\}\}$/.test(token), true, '高亮节点内为完整变量 token');
+    }
+
     lines.push('step=render_ok');
     lines.push('missing_mark_count=' + markCount);
     lines.push('missing_mark_unique=' + uniqueNames.join('|'));
@@ -162,7 +173,11 @@ async function main() {
     lines.push('mark_border=' + EXPECT.borderColor + ' ' + EXPECT.borderWidth);
     lines.push('mark_texts=' + nodes.map((node) => node.text).join('|'));
     lines.push('viewport=' + (viewport ? viewport.width + 'x' + viewport.height : 'unknown'));
-    lines.push('assertions=mark_count,per_node_computed_style,missing_name_set,viewport_width,console_errors');
+    lines.push('demo_banner=' + (banner || '').trim());
+    lines.push('mark_token_texts=' + tokenTexts.join('|'));
+    lines.push(
+      'assertions=mark_count,per_node_computed_style,missing_name_set,viewport_width,demo_banner,mark_token_texts,console_errors',
+    );
 
     await page.screenshot({ path: shotPath, fullPage: true });
     const shotStat = await stat(shotPath);

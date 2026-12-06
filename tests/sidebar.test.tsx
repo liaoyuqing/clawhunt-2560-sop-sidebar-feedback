@@ -52,6 +52,14 @@ describe('侧栏其它条款', () => {
     }
   });
 
+  it('顶部固定展示演示数据横幅，说明刷新后重置', async () => {
+    render(<SopSidebar stepId={sopStep.id} />);
+    const banner = await screen.findByTestId('demo-banner');
+    expect(banner).toBeInTheDocument();
+    expect(banner.textContent).toContain('演示数据');
+    expect(banner.textContent).toContain('刷新');
+  });
+
   it('AI 起草按钮为 disabled 且提示将在 AI 辅助工具阶段开放', async () => {
     render(<SopSidebar stepId={sopStep.id} />);
     const button = await screen.findByTestId('ai-draft-button');

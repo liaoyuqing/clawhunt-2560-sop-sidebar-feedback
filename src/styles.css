@@ -151,4 +151,16 @@ body {
 .feedback-hint .error { color: #cf1322; }
 
 .dialog-foot { display: flex; justify-content: flex-end; gap: 10px; }
-\n.missing-list { margin: 6px 0 0; font-size: 12px; color: #a8071a; }\n
+.missing-list { margin: 6px 0 0; font-size: 12px; color: #a8071a; }
+
+.demo-banner {
+  margin: 8px 0 0;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #fff7e6;
+  border: 1px dashed #faad14;
+  color: #ad6800;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
