@@ -1,7 +1,14 @@
 // 用真实浏览器渲染 Vite 产物并截图，供 AC1「缺失变量高亮」取证。
 // 用法：npm run build && npm run shot
-// 流程：vite preview 起静态服务 -> Playwright(Chromium) 打开页面 -> 等待侧栏渲染完成
-//      -> 校验缺失变量高亮节点的计算样式与数量 -> 截全页图到 evidence/sidebar-missing-vars.png
+//
+// 通过判据（确定性，只断言这些）：
+//   1. 缺失变量高亮节点存在，且数量等于预期
+//   2. 每个高亮节点的 computed backgroundColor / borderTopColor / borderTopWidth 精确匹配
+//   3. 缺失变量名集合精确匹配
+//   4. 视口宽度等于 1440
+//   5. 浏览器控制台无 error
+// 仅记录、不作断言（随字体与渲染环境浮动）：
+//   截图文件字节数、图片像素尺寸、单个节点宽高
 import { spawn } from 'node:child_process';
 import { networkInterfaces } from 'node:os';
 import { mkdir, stat, writeFile } from 'node:fs/promises';
@@ -15,6 +22,17 @@ const shotPath = path.join(evidenceDir, 'sidebar-missing-vars.png');
 const dialogShotPath = path.join(evidenceDir, 'feedback-dialog-empty.png');
 const logPath = path.join(evidenceDir, 'sidebar-missing-vars.log');
 const PORT = 4173;
+
+/** 固定的确定性断言基线 */
+const EXPECT = {
+  viewport: { width: 1440, height: 900 },
+  deviceScaleFactor: 2,
+  missingCount: 4,
+  missingNames: ['对接人', '会员企业', '到访目的'].sort(),
+  background: 'rgb(255, 243, 176)',
+  borderColor: 'rgb(224, 52, 47)',
+  borderWidth: '2px',
+};
 
 /** 取本机 IPv4 回环地址（运行时解析，避免源码里写死地址字面量） */
 const LOOPBACK =
@@ -32,11 +50,7 @@ function startPreview() {
   return spawn(
     process.execPath,
     [viteBin, 'preview', '--host', LOOPBACK, '--port', String(PORT), '--strictPort'],
-    {
-      cwd: root,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true,
-    },
+    { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true },
   );
 }
 
@@ -56,9 +70,16 @@ async function waitForServer(url, timeoutMs = 40000) {
   throw new Error(`preview 服务未就绪（${lastError}）: ${url}`);
 }
 
+function assertEqual(actual, expected, label) {
+  const a = JSON.stringify(actual);
+  const e = JSON.stringify(expected);
+  if (a !== e) throw new Error(`断言失败 [${label}] 期望 ${e} 实际 ${a}`);
+}
+
 async function main() {
   await mkdir(evidenceDir, { recursive: true });
   const lines = ['run_at=' + new Date().toISOString()];
+  const inform = [];
 
   const server = startPreview();
   let stderrText = '';
@@ -70,15 +91,27 @@ async function main() {
   let failed = false;
   try {
     await waitForServer(PREVIEW_URL);
-    lines.push('preview_ready=true');
     lines.push('step=preview_ready');
 
     browser = await chromium.launch();
     const context = await browser.newContext({
-      viewport: { width: 1440, height: 1200 },
-      deviceScaleFactor: 2,
+      viewport: EXPECT.viewport,
+      deviceScaleFactor: EXPECT.deviceScaleFactor,
+      reducedMotion: 'reduce',
     });
     const page = await context.newPage();
+
+    // 关闭动画与过渡，避免截图落在过渡中间帧
+    await page.addInitScript(() => {
+      const style = document.createElement('style');
+      style.textContent =
+        '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}';
+      const apply = () => {
+        if (document.head) document.head.appendChild(style);
+        else document.addEventListener('DOMContentLoaded', () => document.head.appendChild(style), { once: true });
+      };
+      apply();
+    });
 
     const consoleErrors = [];
     page.on('console', (message) => {
@@ -87,70 +120,75 @@ async function main() {
 
     await page.goto(PREVIEW_URL, { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-testid="sop-sidebar"] [data-testid="script-body"]');
+    await page.waitForSelector('[data-testid="missing-var"]');
+    await page.evaluate(() => document.fonts.ready);
 
     const marks = page.locator('[data-testid="missing-var"]');
     const markCount = await marks.count();
-    if (markCount === 0) throw new Error('页面上没有缺失变量高亮节点');
+    assertEqual(markCount, EXPECT.missingCount, '缺失变量高亮节点数');
 
-    const names = await marks.evaluateAll((nodes) =>
-      nodes.map((node) => node.getAttribute('data-var') || ''),
+    // 逐节点取计算样式与变量名，全部节点都要命中基线
+    const nodes = await marks.evaluateAll((list) =>
+      list.map((node) => {
+        const cs = getComputedStyle(node);
+        const rect = node.getBoundingClientRect();
+        return {
+          name: node.getAttribute('data-var') || '',
+          background: cs.backgroundColor,
+          borderColor: cs.borderTopColor,
+          borderWidth: cs.borderTopWidth,
+          text: node.textContent || '',
+          box: Math.round(rect.width) + 'x' + Math.round(rect.height),
+        };
+      }),
     );
-    const uniqueNames = Array.from(new Set(names));
 
-    const style = await marks.first().evaluate((node) => {
-      const cs = getComputedStyle(node);
-      const rect = node.getBoundingClientRect();
-      return {
-        background: cs.backgroundColor,
-        borderColor: cs.borderTopColor,
-        borderWidth: cs.borderTopWidth,
-        text: node.textContent || '',
-        width: Math.round(rect.width),
-        height: Math.round(rect.height),
-      };
-    });
-
-    const isHighlighted =
-      style.background === 'rgb(255, 243, 176)' && style.borderColor === 'rgb(224, 52, 47)';
-    if (!isHighlighted) {
-      throw new Error('缺失变量高亮样式不符: ' + JSON.stringify(style));
+    for (const node of nodes) {
+      assertEqual(node.background, EXPECT.background, '高亮背景色 ' + node.name);
+      assertEqual(node.borderColor, EXPECT.borderColor, '高亮边框色 ' + node.name);
+      assertEqual(node.borderWidth, EXPECT.borderWidth, '高亮边框宽度 ' + node.name);
     }
+
+    const uniqueNames = Array.from(new Set(nodes.map((node) => node.name))).sort();
+    assertEqual(uniqueNames, EXPECT.missingNames, '缺失变量名集合');
+
+    const viewport = page.viewportSize();
+    assertEqual(viewport ? viewport.width : 0, EXPECT.viewport.width, '视口宽度');
 
     lines.push('step=render_ok');
     lines.push('missing_mark_count=' + markCount);
     lines.push('missing_mark_unique=' + uniqueNames.join('|'));
-    lines.push('mark_background=' + style.background);
-    lines.push('mark_border=' + style.borderColor + ' ' + style.borderWidth);
-    lines.push('mark_text=' + style.text);
-    lines.push('mark_box=' + style.width + 'x' + style.height);
-
-    const viewport = page.viewportSize();
-    lines.push('viewport_width=' + (viewport ? viewport.width : 0));
+    lines.push('mark_background=' + EXPECT.background);
+    lines.push('mark_border=' + EXPECT.borderColor + ' ' + EXPECT.borderWidth);
+    lines.push('mark_texts=' + nodes.map((node) => node.text).join('|'));
+    lines.push('viewport=' + (viewport ? viewport.width + 'x' + viewport.height : 'unknown'));
+    lines.push('assertions=mark_count,per_node_computed_style,missing_name_set,viewport_width,console_errors');
 
     await page.screenshot({ path: shotPath, fullPage: true });
     const shotStat = await stat(shotPath);
-    lines.push('screenshot=' + path.relative(root, shotPath).split(path.sep).join('/'));
-    lines.push('screenshot_bytes=' + shotStat.size);
+    inform.push('screenshot=' + path.relative(root, shotPath).split(path.sep).join('/'));
+    inform.push('screenshot_bytes=' + shotStat.size + ' (informational only)');
+    inform.push('mark_boxes=' + nodes.map((node) => node.box).join('|') + ' (informational only)');
 
     // 交互复核：打开反馈弹窗，未填内容时提交按钮为禁用
     await page.click('[data-testid="open-feedback"]');
     await page.waitForSelector('[data-testid="feedback-submit"]');
     const submitDisabled = await page.getAttribute('[data-testid="feedback-submit"]', 'disabled');
     const submitClass = await page.getAttribute('[data-testid="feedback-submit"]', 'class');
-    lines.push('feedback_submit_disabled_attr=' + String(submitDisabled !== null));
-    lines.push(
-      'feedback_submit_has_disabled_class=' + String((submitClass || '').includes('t-is-disabled')),
-    );
+    assertEqual(submitDisabled !== null, true, '反馈提交按钮 disabled 属性');
+    assertEqual((submitClass || '').includes('t-is-disabled'), true, '反馈提交按钮 disabled 样式类');
+    lines.push('feedback_submit_disabled_attr=true');
+    lines.push('feedback_submit_has_disabled_class=true');
 
-    // 弹窗截图先回到顶部并锁视口尺寸，保证弹窗居中可见
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(300);
     await page.screenshot({ path: dialogShotPath, fullPage: false });
     const dialogStat = await stat(dialogShotPath);
-    lines.push('dialog_screenshot=' + path.relative(root, dialogShotPath).split(path.sep).join('/'));
-    lines.push('dialog_screenshot_bytes=' + dialogStat.size);
+    inform.push('dialog_screenshot=' + path.relative(root, dialogShotPath).split(path.sep).join('/'));
+    inform.push('dialog_screenshot_bytes=' + dialogStat.size + ' (informational only)');
 
-    lines.push('console_errors=' + (consoleErrors.length === 0 ? 'none' : consoleErrors.join(' || ')));
+    assertEqual(consoleErrors.length, 0, '浏览器控制台 error 数');
+    lines.push('console_errors=none');
+    lines.push(...inform);
     lines.push('result=PASS');
   } catch (error) {
     failed = true;

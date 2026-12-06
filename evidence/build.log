@@ -6,6 +6,6 @@ computing gzip size...
 dist/index.html                   0.38 kB │ gzip:   0.31 kB
 dist/assets/index-BJDqpKnt.css  125.74 kB │ gzip:  14.01 kB
 dist/assets/index-CMfjDvU_.js   393.68 kB │ gzip: 123.36 kB
-✓ built in 32.22s
+✓ built in 24.91s
 
 [summary] cmd=npx.cmd vite build exit=0

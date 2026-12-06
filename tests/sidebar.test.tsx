@@ -35,6 +35,23 @@ describe('侧栏其它条款', () => {
     expect(links[0]).toHaveAttribute('target', '_blank');
   });
 
+  it('外链安全：每个知识文档链接都带 noopener 与 noreferrer，且目标为 _blank', async () => {
+    render(<SopSidebar stepId={sopStep.id} />);
+    const panel = await screen.findByTestId('doc-panel');
+    const links = within(panel).getAllByRole('link');
+    expect(links).toHaveLength(3);
+    for (const link of links) {
+      expect(link).toHaveAttribute('target', '_blank');
+      const rel = (link.getAttribute('rel') || '').toLowerCase();
+      expect(rel).toContain('noopener');
+      expect(rel).toContain('noreferrer');
+    }
+    // mock 文档地址为示例域名，不指向真实外部站点
+    for (const link of links) {
+      expect(link.getAttribute('href')).toContain('knowledge.example.internal');
+    }
+  });
+
   it('AI 起草按钮为 disabled 且提示将在 AI 辅助工具阶段开放', async () => {
     render(<SopSidebar stepId={sopStep.id} />);
     const button = await screen.findByTestId('ai-draft-button');

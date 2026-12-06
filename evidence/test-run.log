@@ -8,20 +8,23 @@
  ✓ tests/renderTemplate.test.ts > validateFeedback 反馈内容校验 > 未选类型不可提交
  ✓ tests/renderTemplate.test.ts > validateFeedback 反馈内容校验 > 内容少于最少字数不可提交
  ✓ tests/renderTemplate.test.ts > validateFeedback 反馈内容校验 > 选了类型且内容达标才通过
+ ✓ tests/copy.test.tsx > AC2 一键复制渲染后的正文 > 纯函数级：渲染结果就是 segments 的逐段拼接，不存在隐式分隔符或空白
+ ✓ tests/copy.test.tsx > AC2 一键复制渲染后的正文 > 极端空白模板：含换行、行首尾多空格与连续空行时，页面正文与函数输出严格相等
  ✓ tests/copy.test.tsx > AC2 一键复制渲染后的正文 > clipboard.writeText 收到的文本等于 renderTemplate 的输出，也等于页面正文
+ ✓ tests/sidebar.test.tsx > 侧栏其它条款 > 缺失变量以高亮节点渲染，并给出提示与变量名单 321ms
  ✓ tests/copy.test.tsx > AC2 一键复制渲染后的正文 > 变量补齐后复制的正文不含任何 {{ }} token
- ✓ tests/sidebar.test.tsx > 侧栏其它条款 > 缺失变量以高亮节点渲染，并给出提示与变量名单 326ms
  ✓ tests/sidebar.test.tsx > 侧栏其它条款 > 关联知识文档渲染成可打开原文的链接
+ ✓ tests/sidebar.test.tsx > 侧栏其它条款 > 外链安全：每个知识文档链接都带 noopener 与 noreferrer，且目标为 _blank
  ✓ tests/sidebar.test.tsx > 侧栏其它条款 > AI 起草按钮为 disabled 且提示将在 AI 辅助工具阶段开放
  ✓ tests/sidebar.test.tsx > 侧栏其它条款 > 已有反馈带类型与处理状态展示
- ✓ tests/feedback.test.tsx > AC3 反馈提交校验 > 未选类型时提交按钮为 disabled，且点击不会调用 mock API 787ms
- ✓ tests/feedback.test.tsx > AC3 反馈提交校验 > 内容只有 9 字（已选类型）时提交按钮为 disabled，且点击不会调用 mock API 432ms
- ✓ tests/feedback.test.tsx > AC3 反馈提交校验 > 选了类型且内容不少于 10 字时可以成功提交，并出现在已有反馈列表 676ms
+ ✓ tests/feedback.test.tsx > AC3 反馈提交校验 > 未选类型时提交按钮为 disabled，且点击不会调用 mock API 801ms
+ ✓ tests/feedback.test.tsx > AC3 反馈提交校验 > 内容只有 9 字（已选类型）时提交按钮为 disabled，且点击不会调用 mock API 464ms
+ ✓ tests/feedback.test.tsx > AC3 反馈提交校验 > 选了类型且内容不少于 10 字时可以成功提交，并出现在已有反馈列表 667ms
 
  Test Files  4 passed (4)
-      Tests  16 passed (16)
-   Start at  20:42:45
-   Duration  24.13s (transform 8.26s, setup 1.56s, collect 50.60s, tests 2.75s, environment 4.63s, prepare 619ms)
+      Tests  19 passed (19)
+   Start at  21:04:14
+   Duration  21.47s (transform 7.84s, setup 1.03s, collect 46.89s, tests 2.90s, environment 2.48s, prepare 437ms)
 
 
 [summary] cmd=npx.cmd vitest run --reporter=verbose exit=0

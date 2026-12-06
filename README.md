@@ -19,16 +19,19 @@ npm run preview      # 预览构建产物（端口 4173）
 ## 测试
 
 ```bash
-npm run test         # vitest run，4 个测试文件 / 16 个用例
+npm run test         # vitest run，4 个测试文件 / 19 个用例
 ```
 
 覆盖三条验收标准：
 
 | AC | 用例文件 | 关键断言 |
 | --- | --- | --- |
-| 缺失变量在截图中高亮显示 | `scripts/shot.mjs` + 本文「截图」 | 页面上缺失变量为黄底红框的 `mark` 节点，计算样式实测 `rgb(255,243,176)` / `rgb(224,52,47)` |
-| 点击复制后剪贴板内容等于渲染后的正文 | `tests/copy.test.tsx` | mock `navigator.clipboard.writeText`，断言入参 === `renderTemplate` 输出 === 页面正文 `textContent` |
-| 反馈未选类型或内容少于 10 字时无法提交 | `tests/feedback.test.tsx` | 两条反例断言提交按钮 disabled 且 mock API 未被调用；一条正例提交成功并进入已有反馈列表 |
+| 缺失变量在截图中高亮显示 | `scripts/shot.mjs` + 本文「截图」 | 脚本断言：高亮节点数 4、每个节点 computed `backgroundColor` = `rgb(255,243,176)`、`borderTopColor` = `rgb(224,52,47)`、`borderTopWidth` = `2px`、变量名集合、视口宽 1440、控制台 0 error |
+| 点击复制后剪贴板内容等于渲染后的正文 | `tests/copy.test.tsx`（3 条） | ①纯函数级 `text === segments.map(s=>s.text).join('')`；②含换行/行首尾多空格/连续空行的模板，页面 `textContent` 与函数输出严格相等（不做 trim）；③剪贴板入参 === 函数输出 === 页面正文 |
+| 反馈未选类型或内容少于 10 字时无法提交 | `tests/feedback.test.tsx`（3 条） | 两条反例断言提交按钮 disabled 且 mock API 未被调用；一条正例提交成功并进入已有反馈列表 |
+
+另有 `tests/sidebar.test.tsx` 覆盖缺失变量提示、知识文档链接（含 `target="_blank"` 与 `rel` 同时含
+`noopener`/`noreferrer`）、「AI 起草」禁用与文案、已有反馈状态。
 
 ## 截图
 
@@ -43,12 +46,25 @@ npm run shot        # 内部起 vite preview，用 Playwright Chromium 打开页
 
 - `evidence/sidebar-missing-vars.png` —— 执行页 + 右侧侧栏整页图，缺失变量黄底红框高亮
 - `evidence/feedback-dialog-empty.png` —— 反馈弹窗打开、内容为空时提交按钮为禁用态
-- `evidence/sidebar-missing-vars.log` —— 同一次运行的机器可读状态日志（高亮节点数、
-  计算样式、视口宽度、截图字节数、控制台错误）
+- `evidence/sidebar-missing-vars.log` —— 同一次运行的机器可读状态日志
 
-Chromium 复用本机 Playwright 浏览器缓存时，先设置 `PLAYWRIGHT_BROWSERS_PATH`
-指向缓存目录（例如用户目录下的 `AppData/Local/ms-playwright`），再执行 `npm run shot`；
-若模型缓存版本与 `playwright` 依赖不一致，先运行 `npx playwright install chromium`。
+### 截图脚本的通过判据
+
+脚本只对确定性结果做断言，任一条不满足即 `result=FAIL` 并以非 0 退出：
+
+1. 缺失变量高亮节点数 = 4
+2. 每个节点的 computed `backgroundColor` / `borderTopColor` / `borderTopWidth` 精确匹配
+3. 缺失变量名集合 = 会员企业、对接人、到访目的
+4. 视口宽度 = 1440
+5. 浏览器控制台 error 数 = 0
+
+截图文件字节数、图片像素尺寸、单个节点宽高只打印为 `informational`，**不作断言** —— 它们随字体与
+渲染环境浮动。渲染环境已固定：viewport 1440×900、deviceScaleFactor 2、`reducedMotion: 'reduce'`、
+注入 `animation:none/transition:none` 关闭动画、等待 `document.fonts.ready`、等
+`[data-testid=missing-var]` 出现后再截图。
+
+换机器首次运行前先执行 `npx playwright install chromium` 安装浏览器；若本机已有 Playwright
+浏览器缓存，可用 `PLAYWRIGHT_BROWSERS_PATH` 指向该缓存目录后再执行 `npm run shot`。
 
 ## 目录结构
 

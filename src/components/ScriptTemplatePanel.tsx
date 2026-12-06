@@ -54,6 +54,9 @@ export function ScriptTemplatePanel({ template, values }: ScriptTemplatePanelPro
 
       <MissingVarHint missing={missing} />
 
+      {/* 同源的结构保证：segments 逐个直接映射为兄弟节点，节点之间不插入任何空白文本、
+          不额外包一层容器、也不用 CSS ::before/::after 生成内容，因此本节点 textContent
+          严格等于 segments.map(s => s.text).join('')，也就是复制写入剪贴板的 rendered.text。 */}
       <div className="script-body" data-testid="script-body">
         {rendered.segments.map((segment, index) =>
           segment.missing ? (
